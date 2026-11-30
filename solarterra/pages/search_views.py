@@ -150,9 +150,9 @@ def get_plot_data_api(request):
         shift_direction = request.POST.get("shift")
         ts_start, ts_stop = shift_interval(ts_start, ts_stop, shift_direction)
 
-        t0 = time.time()
+        t0 = time.perf_counter()
         plots = get_plots(var_instances, ts_start, ts_stop, validate)
-        print(f"[PERF] get_plots: {time.time()-t0:.2f}s, plots: {len(plots)}")
+        print(f"[PERF] get_plots: {time.perf_counter()-t0:.2f}s, plots: {len(plots)}")
 
         for plot in plots:
             logger.info(f"[invalid_values] dataset={plot.variable.dataset.tag}, variable={plot.variable.name}, invalid_values={plot.invalid_values}")
@@ -165,7 +165,11 @@ def get_plot_data_api(request):
             'selected_variable_ids': list(var_instances.values_list("id", flat=True)),
         }
 
-        return render(request, "pages/plots_content.html", context)
+        t_render = time.perf_counter()
+        response = render(request, "pages/plots_content.html", context)
+        print(f"[PERF] render: {time.perf_counter() - t_render:.3f}s")
+
+        return response
     
     return HttpResponse("Form data validation error", status=400)
 

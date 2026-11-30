@@ -18,7 +18,6 @@ def get_plots(variables, t_start, t_end, validate):
     spec_variables = variables.filter(display_type="spectrogram")
 
     for item in ts_variables.order_by('dataset__tag', 'depend_0').distinct('dataset__tag', 'depend_0'):
-        t_q = time.time()
         vars_in_query = ts_variables.filter(dataset=item.dataset, depend_0=item.depend_0).order_by('name')
 
         if item.depend_0 is None:
@@ -38,6 +37,7 @@ def get_plots(variables, t_start, t_end, validate):
         # creating the query
         query.query()
 
+        t_db = time.perf_counter()
         row_count = query.queryset.count()
         aggregation = row_count > Bin.PPP
 
@@ -57,16 +57,15 @@ def get_plots(variables, t_start, t_end, validate):
                     tf(t_start),
                     field_validators,
                 )
-                print(f"[PERF] DB query (SQL agg) {item.dataset.tag}: "
-                      f"{time.time()-t_q:.2f}s, raw rows: {row_count}")
+                print(f"[PERF] DB query (SQL agg) {item.dataset.tag}: {time.perf_counter()-t_db:.2f}s, raw rows: {row_count}")
             else:
                 # loading all data
                 query.set_arrays()
-                print(f"[PERF] DB query {item.dataset.tag}: "
-                      f"{time.time()-t_q:.2f}s, rows: {row_count}")
+                print(f"[PERF] DB query {item.dataset.tag}: {time.perf_counter()-t_db:.2f}s, rows: {row_count}")
             
         # need to generate plot spaces, even if there is not data for a plot
         for var in vars_in_query:
+            t_plot = time.perf_counter()
             plot = Plot(
                     t_start=t_start,
                     t_stop=t_end,
@@ -78,15 +77,13 @@ def get_plots(variables, t_start, t_end, validate):
                 if aggregation:
                     plot.prepare_bins(bin_instance)
                 plot.aggregation = aggregation
-                t_p = time.time()
                 plot.set_arrays(query)
 
             plot.get_figure()
-            print(f"[PERF] plot {var.name}: {time.time()-t_p:.2f}s")
+            print(f"[PERF] plot {var.name}: {time.perf_counter()-t_plot:.2f}s")
             plots.append(plot)
     
     for var in spec_variables:
-        t_q = time.time()
         if not var.depend_0:
             logger.warning(f"No depend_0 specified for spectrogram var '{var.name}'! Skipping")
             continue
@@ -110,6 +107,8 @@ def get_plots(variables, t_start, t_end, validate):
         )
 
         query.query()
+
+        t_db = time.perf_counter()
         row_count = query.queryset.count()
         aggregation = row_count > Bin.PPP
 
@@ -138,16 +137,19 @@ def get_plots(variables, t_start, t_end, validate):
                     query.set_arrays()
                     query.set_bin_map(spec_plot.bin_starts_array)
 
-                print(f"[PERF] DB query (SQL agg SPEC) {var.dataset.tag}: {time.time()-t_q:.2f}s, raw rows: {row_count}")
+                print(f"[PERF] DB query (SQL agg SPEC) {var.dataset.tag}: {time.perf_counter()-t_db:.2f}s, raw rows: {row_count}")
             else:
                 query.set_arrays()
-                print(f"[PERF] DB query SPEC {var.dataset.tag}: {time.time()-t_q:.2f}s, rows: {row_count}")
+                print(f"[PERF] DB query SPEC {var.dataset.tag}: {time.perf_counter()-t_db:.2f}s, rows: {row_count}")
 
+        t_plot = time.perf_counter()
+
+        if row_count > 0:
             spec_plot.aggregation = aggregation
             spec_plot.set_arrays(query)
 
         spec_plot.get_figure()
-        print(f"[PERF] plot SPEC {var.name}: {time.time()-t_q:.2f}s")
+        print(f"[PERF] plot SPEC {var.name}: {time.perf_counter()-t_plot:.2f}s")
         plots.append(spec_plot)
         
     plots.sort(key=lambda p: (
