@@ -78,6 +78,9 @@ def get_plots(variables, t_start, t_end, validate):
                     plot.prepare_bins(bin_instance)
                 plot.aggregation = aggregation
                 plot.set_arrays(query)
+            else:
+                status = "no validate" if not validate else "no data"
+                plot.invalid_values = [status] * len(plot.component_indexes)
 
             plot.get_figure()
             print(f"[PERF] plot {var.name}: {time.perf_counter()-t_plot:.2f}s")
@@ -147,6 +150,8 @@ def get_plots(variables, t_start, t_end, validate):
         if row_count > 0:
             spec_plot.aggregation = aggregation
             spec_plot.set_arrays(query)
+        else:
+            spec_plot.invalid_values = ["no validate" if not validate else "no data"]
 
         spec_plot.get_figure()
         print(f"[PERF] plot SPEC {var.name}: {time.perf_counter()-t_plot:.2f}s")
