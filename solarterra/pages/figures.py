@@ -17,6 +17,10 @@ FONT_SIZE = 14
 Y_TITLE_XSHIFT = -(PLOT_MARGIN["l"] - 14)
 
 
+def _axis_type(scaletyp):
+    return 'log' if scaletyp == 'log' else 'linear'
+
+
 def wrap_axis_label(text, max_len=25):
     if not text or len(text) <= max_len:
         return text
@@ -124,7 +128,7 @@ def scatter(plot):
     )
 
     fig.update_yaxes(
-        type=plot.variable.scaletyp,
+        type=_axis_type(plot.variable.scaletyp),
         automargin=False,
     )
 
@@ -175,6 +179,7 @@ def n_trace(plot):
     )
 
     fig.update_yaxes(
+        type=_axis_type(plot.variable.scaletyp),
         automargin=False,
     )
 
@@ -262,13 +267,11 @@ def spectrogram(plot):
     )
 
     fig.update_yaxes(
+        type=_axis_type(plot.y_scaletyp),
         automargin=False,
     )
 
     add_fixed_y_title(fig, plot.y_axis_label, y=0.5)
-
-    if plot.y_scaletyp == 'log':
-        fig.update_yaxes(type='log')
 
     config = {'displayModeBar': False}
     plot_div = fig.to_html(
