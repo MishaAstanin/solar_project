@@ -366,7 +366,13 @@ class Plot():
         full_value_array = query.arrays[field_index]
 
         if component_index is None:
-            return full_value_array.astype(self.y_field_numpy_type)
+            if np.issubdtype(full_value_array.dtype, np.floating):
+                return full_value_array
+
+            try:
+                return full_value_array.astype(float)
+            except (TypeError, ValueError):
+                return np.array([float(v) if v is not None else np.nan for v in full_value_array], dtype=float)
 
         return self._extract_array_component(full_value_array, component_index)
 
