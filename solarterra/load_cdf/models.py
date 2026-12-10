@@ -582,15 +582,29 @@ class DynamicModel(models.Model):
         self.df_list = []
     
     def sorted_fields(self):
-        fields = list(self.fields.all())
+        fields = list(self.fields.select_related('data_type_instance'))
         
         def sort_key(f):
-            name = f.field_name
-            if 'epoch' in name or 'time' in name:
+            name = f.field_name.lower()
+            dt = f.data_type_instance
+            if (
+                (dt is not None and dt.is_epoch())
+                or 'epoch' in name
+                or 'time' in name
+            ):
                 return (0, f.field_name)
             return (1, f.field_name)
         
         return sorted(fields, key=sort_key)
+
+    def epoch_fields(self):
+        return [
+            f for f in self.sorted_fields()
+            if (
+                not f.is_array_field 
+                and (f.data_type_instance is not None and f.data_type_instance.is_epoch())
+            )
+        ]
 
 
     def __str__(self):
@@ -603,11 +617,6 @@ class DynamicModel(models.Model):
             return model_class
         except:
             return None
-
-
-    # def data_variables(self):
-    #     return self.dataset_instance.variables.filter(var_logic_type='data')
-
 
 
 class DynamicField(models.Model):
@@ -638,6 +647,9 @@ class DynamicField(models.Model):
 
     def __str__(self):
         return self.field_name
+
+    def index_name(self):
+        return f"data_cdf_{self.dynamic_model.model_name.lower()}_{self.field_name}_idx"[:63]
 
     def get_format_str(self):
         '''
