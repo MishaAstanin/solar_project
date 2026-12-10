@@ -5,6 +5,7 @@ from solarterra.utils import float_ts_resolver as ft
 import math
 import datetime as dt
 from django.db import connection
+from django.contrib.postgres.fields import ArrayField
 from pages.figures import scatter, n_trace, spectrogram
 import logging
 
@@ -48,6 +49,20 @@ class DBQuery():
             f'{self.filter_field}__lte': self.stop_limit,
         }
         self.queryset = self.data_class.objects.filter(**kwargs).order_by(self.filter_field)
+
+    def count_up_to(self, limit):
+        table = self.data_class._meta.db_table
+        sql = f"""
+            SELECT COUNT(*) FROM (
+                SELECT 1 FROM "{table}"
+                WHERE "{self.filter_field}" >= %s
+                  AND "{self.filter_field}" <= %s
+                LIMIT %s
+            ) sub
+        """
+        with connection.cursor() as cursor:
+            cursor.execute(sql, [self.start_limit, self.stop_limit, limit + 1])
+            return cursor.fetchone()[0]
     
     # alternative way ?
     """
@@ -114,16 +129,12 @@ class DBQuery():
 
         unique_fields = list(dict.fromkeys(self.fields))
 
-        # which fields are arrays and which are scalars
-        sample = self.queryset.values_list(*unique_fields).first()
-        if sample is None:
-            return
-
         # field_name → (is_array, size)
         field_info = {}
-        for field_name, value in zip(unique_fields, sample):
-            if isinstance(value, (list, tuple)):
-                field_info[field_name] = (True, len(value))
+        for field_name in unique_fields:
+            model_field = self.data_class._meta.get_field(field_name)
+            if isinstance(model_field, ArrayField):
+                field_info[field_name] = (True, model_field.size)
             else:
                 field_info[field_name] = (False, 1)
 

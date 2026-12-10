@@ -38,7 +38,7 @@ def get_plots(variables, t_start, t_end, validate):
         query.query()
 
         t_db = time.perf_counter()
-        row_count = query.queryset.count()
+        row_count = query.count_up_to(Bin.PPP)
         aggregation = row_count > Bin.PPP
 
         if row_count > 0:
@@ -57,7 +57,7 @@ def get_plots(variables, t_start, t_end, validate):
                     tf(t_start),
                     field_validators,
                 )
-                print(f"[PERF] DB query (SQL agg) {item.dataset.tag}: {time.perf_counter()-t_db:.2f}s, raw rows: {row_count}")
+                print(f"[PERF] DB query (SQL agg) {item.dataset.tag}: {time.perf_counter()-t_db:.2f}s, rows_check: {row_count}")
             else:
                 # loading all data
                 query.set_arrays()
@@ -112,7 +112,7 @@ def get_plots(variables, t_start, t_end, validate):
         query.query()
 
         t_db = time.perf_counter()
-        row_count = query.queryset.count()
+        row_count = query.count_up_to(Bin.PPP)
         aggregation = row_count > Bin.PPP
 
         spec_plot = SpectrogramPlot(
@@ -140,7 +140,7 @@ def get_plots(variables, t_start, t_end, validate):
                     query.set_arrays()
                     query.set_bin_map(spec_plot.bin_starts_array)
 
-                print(f"[PERF] DB query (SQL agg SPEC) {var.dataset.tag}: {time.perf_counter()-t_db:.2f}s, raw rows: {row_count}")
+                print(f"[PERF] DB query (SQL agg SPEC) {var.dataset.tag}: {time.perf_counter()-t_db:.2f}s, rows_check: {row_count}")
             else:
                 query.set_arrays()
                 print(f"[PERF] DB query SPEC {var.dataset.tag}: {time.perf_counter()-t_db:.2f}s, rows: {row_count}")
